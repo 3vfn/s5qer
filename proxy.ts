@@ -36,13 +36,13 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  let claims = null
+  let user = null
 
   try {
-    const result = await supabase.auth.getClaims()
-    claims = result.data?.claims ?? null
+    const result = await supabase.auth.getUser()
+    user = result.data.user
   } catch {
-    claims = null
+    user = null
   }
 
   const pathname = request.nextUrl.pathname
@@ -60,7 +60,7 @@ export async function proxy(request: NextRequest) {
     return response
   }
 
-  if (!claims) {
+  if (!user) {
     const loginUrl = request.nextUrl.clone()
 
     loginUrl.pathname = '/auth/login'
@@ -73,16 +73,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl)
   }
 
-  const userId =
-    typeof claims.sub === 'string'
-      ? claims.sub
-      : null
-
-  if (!userId) {
-    return NextResponse.redirect(
-      new URL('/auth/login', request.url)
-    )
-  }
+  const userId = user.id
 
   const { data: roleRow } = await supabase
     .from('user_roles')
