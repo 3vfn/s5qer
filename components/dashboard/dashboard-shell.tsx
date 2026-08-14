@@ -37,7 +37,7 @@ import { cn } from '@/lib/utils'
 
 type Role = {
   label: string
-  color: 'primary' | 'accent' | 'success'
+  color: 'default' | 'accent' | 'success'
 }
 
 const iconMap: Record<NavIcon, typeof LayoutDashboard> = {
@@ -243,4 +243,3 @@ export function DashboardShell({
     </div>
   )
 }
-

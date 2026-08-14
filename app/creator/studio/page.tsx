@@ -20,15 +20,40 @@ import {
 import CreateRoomForm from './create-room'
 import RoomsList from './rooms-list'
 
+import { createClient } from '@/lib/supabase/server'
+
 export default async function CreatorStudioPage({
   searchParams,
 }: {
   searchParams: Promise<{
     room?: string
+    game?: string
   }>
 }) {
   const params = await searchParams
   const rooms = await getRooms()
+
+  const supabase = await createClient()
+
+  const selectedGameId =
+    String(params.game ?? '').trim() || null
+
+  let selectedGame: {
+    id: string
+    name: string
+    tier: 'free' | 'pro'
+    status: 'active' | 'coming_soon'
+  } | null = null
+
+  if (selectedGameId) {
+    const { data } = await supabase
+      .from('games')
+      .select('id, name, tier, status')
+      .eq('id', selectedGameId)
+      .maybeSingle()
+
+    selectedGame = data ?? null
+  }
 
   const activeRooms = rooms.filter(
     (room) =>
@@ -52,16 +77,8 @@ export default async function CreatorStudioPage({
     0
   )
 
-  const occupancyRate =
-    totalCapacity > 0
-      ? Math.round(
-          (totalPlayers / totalCapacity) * 100
-        )
-      : 0
-
   return (
     <>
-
       <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
         <section className="relative overflow-hidden rounded-[2rem] border border-border/60 bg-gradient-to-br from-primary/10 via-background to-accent/10 p-6 sm:p-10">
           <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-primary/15 blur-3xl" />
@@ -82,8 +99,7 @@ export default async function CreatorStudioPage({
               </h1>
 
               <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
-                أنشئ غرفك وأدر طريقة دخول المشاهدين
-                من مكان واحد.
+                أنشئ غرفك وأدر ألعابك وطريقة دخول المشاهدين من مكان واحد.
               </p>
             </div>
 
@@ -157,26 +173,29 @@ export default async function CreatorStudioPage({
 
         <GlassCard
           strong
-          className="p-6 sm:p-8"
+          className="p-5 sm:p-8"
         >
           <div className="mb-5 flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Radio className="size-5" />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <h2 className="font-display text-xl font-bold text-foreground">
                 إنشاء غرفة جديدة
               </h2>
 
-              <p className="mt-1 text-sm text-muted-foreground">
-                سيتم إنشاء رابط عشوائي للغرفة ثم يمكنك
-                تحديد طريقة دخول المشاهدين.
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                سيتم ربط الغرفة باللعبة المختارة تلقائيًا.
               </p>
             </div>
           </div>
 
-          <CreateRoomForm action={createRoom} />
+          <CreateRoomForm
+            action={createRoom}
+            gameId={selectedGame?.id}
+            gameName={selectedGame?.name}
+          />
         </GlassCard>
 
         <section>
@@ -211,6 +230,3 @@ export default async function CreatorStudioPage({
     </>
   )
 }
-
-
-

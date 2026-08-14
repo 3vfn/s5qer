@@ -4,6 +4,7 @@ import { randomInt } from 'crypto'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { canCreatorUseGame } from '@/lib/games/access'
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
@@ -58,8 +59,35 @@ export async function createRoom(formData: FormData) {
     String(formData.get('title') ?? '').trim() ||
     'غرفة جديدة'
 
+  const gameId =
+    String(formData.get('gameId') ?? '').trim()
+
+  if (!gameId) {
+    throw new Error(
+      'يجب اختيار لعبة قبل إنشاء الغرفة'
+    )
+  }
+
   if (title.length > 80) {
     throw new Error('اسم الغرفة طويل جدًا')
+  }
+
+  /*
+   * إذا أُرسلت لعبة، نتحقق من صلاحية المبدع عليها
+   * قبل إنشاء الغرفة.
+   */
+  if (gameId) {
+    const allowed = await canCreatorUseGame(
+      supabase,
+      user.id,
+      gameId
+    )
+
+    if (!allowed) {
+      throw new Error(
+        'لا تملك صلاحية تشغيل هذه اللعبة'
+      )
+    }
   }
 
   let room = null
@@ -75,9 +103,10 @@ export async function createRoom(formData: FormData) {
         title,
         status: 'waiting',
         max_players: 500,
+        game_id: gameId,
       })
       .select(
-        'id, code, title, status, max_players, created_at'
+        'id, code, title, status, max_players, game_id, created_at'
       )
       .single()
 
@@ -119,6 +148,7 @@ export async function createRoom(formData: FormData) {
 
   revalidatePath('/creator')
   revalidatePath('/creator/studio')
+  revalidatePath('/creator/studio/games')
 
   redirect(`/creator/studio?room=${room.id}`)
 }
@@ -135,6 +165,10 @@ export async function getRooms() {
       status,
       max_players,
       created_at,
+      game_id,
+      games(
+        name
+      ),
       players(count),
       room_entry_settings(
         entry_mode,
@@ -160,6 +194,12 @@ export async function getRooms() {
         ? room.room_entry_settings[0]
         : null
 
+    const game =
+      Array.isArray(room.games) &&
+      room.games[0]
+        ? room.games[0]
+        : null
+
     return {
       id: room.id,
       code: room.code,
@@ -167,23 +207,38 @@ export async function getRooms() {
       status: room.status,
       max_players: room.max_players,
       created_at: room.created_at,
+
+      game_id:
+        room.game_id ?? null,
+
+      game_name:
+        game?.name ?? null,
+
       players_count:
         Array.isArray(room.players) &&
         room.players[0]
           ? Number(room.players[0].count ?? 0)
           : 0,
+
       entry_mode:
         settings?.entry_mode ?? 'link',
+
       comment_code:
         settings?.comment_code ?? null,
+
       require_creator_follow:
-        Boolean(settings?.require_creator_follow),
+        Boolean(
+          settings?.require_creator_follow
+        ),
     }
   })
 }
 
-export async function updateRoomDetails(formData: FormData) {
-  const { supabase, user } = await requireCreator()
+export async function updateRoomDetails(
+  formData: FormData
+) {
+  const { supabase, user } =
+    await requireCreator()
 
   const roomId = String(
     formData.get('roomId') ?? ''
@@ -229,12 +284,14 @@ export async function updateRoomDetails(formData: FormData) {
   }
 
   revalidatePath('/creator/studio')
+  revalidatePath('/creator')
 }
 
 export async function updateRoomEntrySettings(
   formData: FormData
 ) {
-  const { supabase, user } = await requireCreator()
+  const { supabase, user } =
+    await requireCreator()
 
   const roomId = String(
     formData.get('roomId') ?? ''
@@ -244,8 +301,10 @@ export async function updateRoomEntrySettings(
     formData.get('entryMode') ?? 'link'
   ).trim()
 
-  let commentCode = normalizeCode(
-    String(formData.get('commentCode') ?? '')
+  const commentCode = normalizeCode(
+    String(
+      formData.get('commentCode') ?? ''
+    )
   )
 
   const requireCreatorFollow =
@@ -259,12 +318,16 @@ export async function updateRoomEntrySettings(
     entryMode !== 'link' &&
     entryMode !== 'comment'
   ) {
-    throw new Error('طريقة الدخول غير صحيحة')
+    throw new Error(
+      'طريقة الدخول غير صحيحة'
+    )
   }
 
   if (entryMode === 'comment') {
     if (!commentCode) {
-      throw new Error('ضع حرفًا أو رمزًا للتعليقات')
+      throw new Error(
+        'ضع حرفًا أو رمزًا للتعليقات'
+      )
     }
 
     if (commentCode.length > 40) {
@@ -291,8 +354,14 @@ export async function updateRoomEntrySettings(
       {
         room_id: roomId,
         entry_mode: entryMode,
+
+        /*
+         * الرمز يبقى محفوظًا حتى إذا رجع المبدع
+         * إلى وضع الرابط.
+         */
         comment_code:
           commentCode || null,
+
         require_creator_follow:
           requireCreatorFollow,
       },
@@ -308,12 +377,14 @@ export async function updateRoomEntrySettings(
   }
 
   revalidatePath('/creator/studio')
+  revalidatePath('/play')
 }
 
 export async function rotateRoomCode(
   formData: FormData
 ) {
-  const { supabase, user } = await requireCreator()
+  const { supabase, user } =
+    await requireCreator()
 
   const roomId = String(
     formData.get('roomId') ?? ''
@@ -323,13 +394,15 @@ export async function rotateRoomCode(
     throw new Error('الغرفة غير محددة')
   }
 
-  const { data: room, error: lookupError } =
-    await supabase
-      .from('rooms')
-      .select('id, code')
-      .eq('id', roomId)
-      .eq('owner_id', user.id)
-      .maybeSingle()
+  const {
+    data: room,
+    error: lookupError,
+  } = await supabase
+    .from('rooms')
+    .select('id, code')
+    .eq('id', roomId)
+    .eq('owner_id', user.id)
+    .maybeSingle()
 
   if (lookupError) {
     throw new Error(
@@ -341,12 +414,18 @@ export async function rotateRoomCode(
     throw new Error('الغرفة غير موجودة')
   }
 
-  for (let attempt = 0; attempt < 10; attempt++) {
+  for (
+    let attempt = 0;
+    attempt < 10;
+    attempt++
+  ) {
     const code = generateCode()
 
     const { error } = await supabase
       .from('rooms')
-      .update({ code })
+      .update({
+        code,
+      })
       .eq('id', roomId)
       .eq('owner_id', user.id)
 
@@ -354,6 +433,8 @@ export async function rotateRoomCode(
       revalidatePath('/creator/studio')
       revalidatePath('/creator')
       revalidatePath('/platform/rooms')
+      revalidatePath(`/room/${room.code}`)
+
       return
     }
 
@@ -366,21 +447,27 @@ export async function rotateRoomCode(
 
   throw new Error('تعذر إنشاء كود جديد')
 }
+
 export async function setCustomRoomCode(
   formData: FormData
 ) {
-  const { supabase, user } = await requireCreator()
+  const { supabase, user } =
+    await requireCreator()
 
   const roomId = String(
     formData.get('roomId') ?? ''
   ).trim()
 
   const customCode = normalizeCode(
-    String(formData.get('customCode') ?? '')
+    String(
+      formData.get('customCode') ?? ''
+    )
   )
 
   if (!customCode) {
-    throw new Error('اكتب الكود المخصص')
+    throw new Error(
+      'اكتب الكود المخصص'
+    )
   }
 
   if (customCode.length > 40) {
@@ -389,15 +476,18 @@ export async function setCustomRoomCode(
     )
   }
 
-  const { data: room } = await supabase
-    .from('rooms')
-    .select('id')
-    .eq('id', roomId)
-    .eq('owner_id', user.id)
-    .maybeSingle()
+  const { data: room } =
+    await supabase
+      .from('rooms')
+      .select('id, code')
+      .eq('id', roomId)
+      .eq('owner_id', user.id)
+      .maybeSingle()
 
   if (!room) {
-    throw new Error('الغرفة غير موجودة')
+    throw new Error(
+      'الغرفة غير موجودة'
+    )
   }
 
   const { error } = await supabase
@@ -422,27 +512,33 @@ export async function setCustomRoomCode(
 
   revalidatePath('/creator/studio')
   revalidatePath('/platform/rooms')
+  revalidatePath(`/room/${room.code}`)
+  revalidatePath(`/room/${customCode}`)
 }
 
 export async function deleteRoom(
   formData: FormData
 ) {
-  const { supabase } = await requireCreator()
+  const { supabase } =
+    await requireCreator()
 
   const roomId = String(
     formData.get('roomId') ?? ''
   ).trim()
 
   if (!roomId) {
-    throw new Error('الغرفة غير محددة')
+    throw new Error(
+      'الغرفة غير محددة'
+    )
   }
 
-  const { error } = await supabase.rpc(
-    'delete_creator_room',
-    {
-      p_room_id: roomId,
-    }
-  )
+  const { error } =
+    await supabase.rpc(
+      'delete_creator_room',
+      {
+        p_room_id: roomId,
+      }
+    )
 
   if (error) {
     throw new Error(
@@ -454,5 +550,3 @@ export async function deleteRoom(
   revalidatePath('/creator')
   revalidatePath('/platform/rooms')
 }
-
-
