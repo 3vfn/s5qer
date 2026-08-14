@@ -1,0 +1,17 @@
+export const ar = {
+  creator: 'المبدع',
+  home: 'الرئيسية',
+  studio: 'الاستوديو',
+  analytics: 'التحليلات',
+  settings: 'الإعدادات',
+  rooms: 'الغرف',
+  createRoom: 'إنشاء غرفة',
+  editRoom: 'تعديل الغرفة',
+  deleteRoom: 'حذف الغرفة',
+  linkOnly: 'رابط فقط',
+  commentCode: 'رمز التعليقات',
+  creatorFollow: 'يشترط متابعة صانع المحتوى على TikTok',
+  save: 'حفظ',
+  cancel: 'إلغاء',
+  confirmDelete: 'هل أنت متأكد من حذف الغرفة؟',
+} as const

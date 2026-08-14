@@ -1,4 +1,3 @@
-import type { LucideIcon } from 'lucide-react'
 import {
   LayoutDashboard,
   Radio,
@@ -20,16 +19,30 @@ import {
   DoorOpen,
 } from 'lucide-react'
 
-/* ---------------------------------------------------------------------------
- * SAQR Platform — central placeholder data & navigation config.
- * Structured for future integration with Supabase / Cloudflare / GitHub.
- * All data here is mock/placeholder only (no backend).
- * ------------------------------------------------------------------------- */
+export type NavIcon =
+  | 'LayoutDashboard'
+  | 'Radio'
+  | 'BarChart3'
+  | 'Link2'
+  | 'Trophy'
+  | 'User'
+  | 'Settings'
+  | 'CreditCard'
+  | 'Users'
+  | 'Gamepad2'
+  | 'Flag'
+  | 'ListChecks'
+  | 'Home'
+  | 'Puzzle'
+  | 'Tag'
+  | 'HelpCircle'
+  | 'Mail'
+  | 'DoorOpen'
 
 export type NavItem = {
   title: string
   href: string
-  icon: LucideIcon
+  icon: NavIcon
   badge?: string
 }
 
@@ -48,37 +61,37 @@ export const publicNav: { title: string; href: string }[] = [
 ]
 
 export const publicNavIcons: NavItem[] = [
-  { title: 'الرئيسية', href: '/', icon: Home },
-  { title: 'الألعاب', href: '/games', icon: Puzzle },
-  { title: 'الأسعار', href: '/pricing', icon: Tag },
-  { title: 'الأسئلة', href: '/faq', icon: HelpCircle },
-  { title: 'تواصل معنا', href: '/contact', icon: Mail },
-  { title: 'دخول غرفة', href: '/join', icon: DoorOpen },
+  { title: 'الرئيسية', href: '/', icon: 'Home' },
+  { title: 'الألعاب', href: '/games', icon: 'Puzzle' },
+  { title: 'الأسعار', href: '/pricing', icon: 'Tag' },
+  { title: 'الأسئلة', href: '/faq', icon: 'HelpCircle' },
+  { title: 'تواصل معنا', href: '/contact', icon: 'Mail' },
+  { title: 'دخول غرفة', href: '/join', icon: 'DoorOpen' },
 ]
 
 export const viewerNav: NavItem[] = [
-  { title: 'لوحة المشاهد', href: '/viewer', icon: LayoutDashboard },
-  { title: 'المتصدرون', href: '/viewer/leaderboard', icon: Trophy },
-  { title: 'الملف الشخصي', href: '/viewer/profile', icon: User },
-  { title: 'الاشتراك', href: '/viewer/subscription', icon: CreditCard },
-  { title: 'الإعدادات', href: '/viewer/settings', icon: Settings },
+  { title: 'لوحة المشاهد', href: '/viewer', icon: 'LayoutDashboard' },
+  { title: 'المتصدرون', href: '/viewer/leaderboard', icon: 'Trophy' },
+  { title: 'الملف الشخصي', href: '/viewer/profile', icon: 'User' },
+  { title: 'الاشتراك', href: '/viewer/subscription', icon: 'CreditCard' },
+  { title: 'الإعدادات', href: '/viewer/settings', icon: 'Settings' },
 ]
 
 export const creatorNav: NavItem[] = [
-  { title: 'لوحة المبدع', href: '/creator', icon: LayoutDashboard },
-  { title: 'استوديو البث', href: '/creator/studio', icon: Radio, badge: 'مباشر' },
-  { title: 'التحليلات', href: '/creator/analytics', icon: BarChart3 },
-  { title: 'ربط تيك توك', href: '/creator/tiktok', icon: Link2 },
-  { title: 'الاشتراك', href: '/creator/subscription', icon: CreditCard },
-  { title: 'الإعدادات', href: '/creator/settings', icon: Settings },
+  { title: 'لوحة المبدع', href: '/creator', icon: 'LayoutDashboard' },
+  { title: 'استوديو البث', href: '/creator/studio', icon: 'Radio', badge: 'مباشر' },
+  { title: 'التحليلات', href: '/creator/analytics', icon: 'BarChart3' },
+  { title: 'ربط تيك توك', href: '/creator/tiktok', icon: 'Link2' },
+  { title: 'الاشتراك', href: '/creator/subscription', icon: 'CreditCard' },
+  { title: 'الإعدادات', href: '/creator/settings', icon: 'Settings' },
 ]
 
 export const adminNav: NavItem[] = [
-  { title: 'لوحة التحكم', href: '/admin', icon: LayoutDashboard },
-  { title: 'المستخدمون', href: '/admin/users', icon: Users },
-  { title: 'الألعاب', href: '/admin/games', icon: Gamepad2 },
-  { title: 'البلاغات', href: '/admin/reports', icon: Flag, badge: '4' },
-  { title: 'بنك الأسئلة', href: '/admin/questions', icon: ListChecks },
+  { title: 'لوحة التحكم', href: '/admin', icon: 'LayoutDashboard' },
+  { title: 'المستخدمون', href: '/admin/users', icon: 'Users' },
+  { title: 'الألعاب', href: '/admin/games', icon: 'Gamepad2' },
+  { title: 'البلاغات', href: '/admin/reports', icon: 'Flag', badge: '4' },
+  { title: 'بنك الأسئلة', href: '/admin/questions', icon: 'ListChecks' },
 ]
 
 /* ------------------------------- Games ---------------------------------- */
@@ -343,3 +356,6 @@ export const liveChat: { user: string; msg: string; gift?: boolean }[] = [
   { user: 'فيصل', msg: 'أرسل هدية وردة', gift: true },
   { user: 'جود', msg: 'تصدرت اللوحة أخيراً 🎉' },
 ]
+
+
+

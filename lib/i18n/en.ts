@@ -1,0 +1,17 @@
+export const en = {
+  creator: 'Creator',
+  home: 'Home',
+  studio: 'Studio',
+  analytics: 'Analytics',
+  settings: 'Settings',
+  rooms: 'Rooms',
+  createRoom: 'Create room',
+  editRoom: 'Edit room',
+  deleteRoom: 'Delete room',
+  linkOnly: 'Link only',
+  commentCode: 'Comment code',
+  creatorFollow: 'Require following the creator on TikTok',
+  save: 'Save',
+  cancel: 'Cancel',
+  confirmDelete: 'Are you sure you want to delete this room?',
+} as const
